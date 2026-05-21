@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salvation Ministry Ghana CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .hidden { display: none !important; }
+        .toast { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans h-screen overflow-hidden flex flex-col antialiased">
+
+    <!-- Global Crash Recovery UI -->
+    <div id="crash-recovery-screen" class="hidden fixed inset-0 bg-white z-[9999] flex-col items-center justify-center p-6 text-center">
+        <div class="bg-red-50 p-6 rounded-full mb-6">
+            <i class="fas fa-tools text-5xl text-red-500 animate-pulse"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">System Interruption</h1>
+        <p class="text-gray-600 max-w-md mb-8 text-lg">The application encountered an unexpected error. Our self-healing system attempted to recover but requires your input.</p>
+        
+        <div class="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-md">
+            <button onclick="window.location.reload()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold shadow-md transition-all flex justify-center items-center gap-2">
+                <i class="fas fa-sync-alt"></i> Try Reloading
+            </button>
+            <button onclick="hardResetApp()" class="w-full bg-red-100 hover:bg-red-200 text-red-800 px-6 py-3 rounded-lg font-semibold shadow-sm transition-all flex justify-center items-center gap-2">
+                <i class="fas fa-power-off"></i> Hard Reset System
+            </button>
+        </div>
+        <div class="mt-8 w-full max-w-2xl text-left bg-gray-100 rounded-lg overflow-hidden border border-gray-200 shadow-inner">
+            <div class="bg-gray-200 px-4 py-2 text-xs font-bold text-gray-600 uppercase tracking-wider flex justify-between">
+                <span>Error Diagnostics</span>
+            </div>
+            <pre id="crash-details" class="p-4 text-xs text-red-600 font-mono overflow-auto max-h-40 whitespace-pre-wrap"></pre>
+        </div>
+    </div>
+
+    <!-- Advanced Security Lockdown UI -->
+    <div id="security-lockdown-screen" class="hidden fixed inset-0 bg-black z-[10000] flex-col items-center justify-center p-6 text-center">
+        <div class="border-4 border-red-600 p-8 rounded-2xl bg-gray-900 shadow-[0_0_50px_rgba(220,38,38,0.5)] max-w-lg w-full">
+            <i class="fas fa-shield-alt text-7xl text-red-600 mb-6 animate-pulse"></i>
+            <h1 class="text-4xl font-black text-red-500 mb-4 uppercase tracking-widest">Security Lockdown</h1>
+            <p class="text-gray-300">Intrusion detected and blocked. Access terminated.</p>
+        </div>
+    </div>
+
+    <!-- Restoration Auth Modal -->
+    <div id="restore-session-modal" class="hidden fixed inset-0 bg-black/70 z-[10001] flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-sm">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-lock text-indigo-600"></i> Restore Session
+            </h3>
+            <p class="text-gray-600 mb-6 text-sm">Please enter your password to restore your previous session.</p>
+            <div class="mb-4">
+                <input type="password" id="restore-password-input" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Enter your password">
+            </div>
+            <button onclick="StateRecoverySystem.verifyAndRestore()" class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold hover:bg-indigo-700">Restore & Resume</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-white z-[9998] flex items-center justify-center">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-indigo-600"></div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app-container" class="hidden flex flex-col h-full">
+        <!-- Header -->
+        <header class="bg-indigo-900 text-white p-4 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard-view')">
+                <i class="fas fa-church text-2xl"></i>
+                <h1 class="text-xl font-bold hidden sm:block tracking-wide">Salvation Ministry Ghana CMS</h1>
+            </div>
+            <div id="user-info" class="flex items-center gap-4">
+                <span id="display-username" class="text-sm font-medium"></span>
+                <button onclick="logout()" class="text-sm bg-indigo-800 hover:bg-indigo-700 px-3 py-1 rounded">Logout</button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="flex flex-1 overflow-hidden">
+            <!-- Sidebar -->
+            <nav id="sidebar" class="w-64 bg-indigo-950 text-white p-4 hidden md:flex flex-col gap-2">
+                <a href="#" onclick="navigateTo('dashboard-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" onclick="navigateTo('members-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-users"></i> Members</a>
+                <a href="#" onclick="navigateTo('newcomers-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-user-plus"></i> Newcomers</a>
+                <a href="#" id="nav-finances" onclick="navigateTo('finances-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-wallet"></i> Finances</a>
+                <a href="#" id="nav-births" onclick="navigateTo('births-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-baby"></i> New Births</a>
+                <a href="#" id="nav-weddings" onclick="navigateTo('weddings-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-ring"></i> Weddings</a>
+                <a href="#" id="nav-logs" onclick="navigateTo('logs-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3 hidden"><i class="fas fa-history"></i> Audit Logs</a>
+                <a href="#" onclick="navigateTo('settings-view')" class="p-3 rounded hover:bg-indigo-800 flex items-center gap-3"><i class="fas fa-cog"></i> Settings</a>
+            </nav>
+
+            <!-- Content -->
+            <main class="flex-1 overflow-y-auto p-6">
+                <!-- Dashboard View -->
+                <div id="dashboard-view">
+                    <h2 class="text-2xl font-bold mb-6">Welcome Back!</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-gray-500 font-semibold mb-2">Total Members</h3>
+                            <p class="text-3xl font-bold text-indigo-900" id="total-members">0</p>
+                        </div>
+                        <div id="finances-card" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-gray-500 font-semibold mb-2">Total Finances</h3>
+                            <p class="text-3xl font-bold text-green-600" id="total-finances">GH₵ 0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-gray-500 font-semibold mb-2">Active Newcomers</h3>
+                            <p class="text-3xl font-bold text-orange-500" id="active-newcomers">0</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Login Auth Container -->
+    <div id="auth-container" class="fixed inset-0 bg-indigo-900 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md p-8 rounded-2xl shadow-2xl">
+            <h2 class="text-2xl font-bold text-center mb-6 text-indigo-900">Salvation Ministry CMS</h2>
+            
+            <div id="login-form">
+                <div class="mb-4">
+                    <input type="text" id="login-username" class="w-full p-3 border rounded-lg" placeholder="Username">
+                </div>
+                <div class="mb-6 relative">
+                    <input type="password" id="login-password" class="w-full p-3 border rounded-lg" placeholder="Password">
+                    <i class="fas fa-eye absolute right-3 top-4 cursor-pointer text-gray-400" onclick="togglePasswordVisibility('login-password')"></i>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button onclick="login('Admin')" class="w-full bg-indigo-900 text-white p-3 rounded-lg font-semibold hover:bg-indigo-800">Login as Admin</button>
+                    <button onclick="login('Member')" class="w-full bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-500">Login as Member</button>
+                </div>
+                <p class="mt-6 text-center text-sm text-gray-500">
+                    <a href="#" onclick="showSection('signup-form')" class="text-indigo-600 font-semibold underline">Create Admin Account</a>
+                </p>
+            </div>
+
+            <!-- Sign Up Form -->
+            <div id="signup-form" class="hidden">
+                <h3 class="text-lg font-bold mb-4">Create Admin Account</h3>
+                <div class="mb-4">
+                    <input type="text" id="signup-phrase" class="w-full p-3 border rounded-lg" placeholder="Clearance Phrase">
+                    <i class="fas fa-eye absolute right-10 top-[230px] cursor-pointer text-gray-400" onclick="togglePasswordVisibility('signup-phrase')"></i>
+                </div>
+                <button onclick="window.open('https://wa.me/+233555016430', '_blank')" class="w-full bg-green-500 text-white p-2 rounded mb-4">Request Clearance via WhatsApp</button>
+                <div class="flex gap-2">
+                    <button onclick="createAdmin()" class="flex-1 bg-indigo-600 text-white p-3 rounded-lg font-semibold">Verify & Create</button>
+                    <button onclick="showSection('login-form')" class="flex-1 bg-gray-200 text-gray-700 p-3 rounded-lg font-semibold">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, query, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global State
+        let appAccounts = [];
+        let membersData = [];
+        let activityLogsData = [];
+        let currentAppUser = null;
+        let loginAttempts = 0;
+
+        // UI Helpers
+        window.showToast = function(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "bg-indigo-600 text-white px-4 py-2 rounded shadow-lg opacity-90";
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        };
+
+        window.togglePasswordVisibility = function(id) {
+            const field = document.getElementById(id);
+            field.type = field.type === 'password' ? 'text' : 'password';
+        };
+
+        window.login = async function(role) {
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+            
+            // Simulation logic for login verification
+            const account = appAccounts.find(a => a.username === user && a.password === pass);
+            
+            if (account) {
+                if (account.role === role) {
+                    currentAppUser = account;
+                    document.getElementById('auth-container').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    document.getElementById('display-username').textContent = account.username;
+                    window.showToast("Welcome " + account.username);
+                } else {
+                    alert("Unauthorized role for this account.");
+                }
+            } else {
+                loginAttempts++;
+                if (loginAttempts >= 7) alert("7 failed attempts. Please reset your password.");
+                else alert("Invalid credentials.");
+            }
+        };
+
+        window.logout = function() {
+            sessionStorage.clear();
+            window.location.reload();
+        };
+
+        window.showSection = function(id) {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('signup-form').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.navigateTo = function(viewId) {
+            // Simple navigation routing
+            console.log("Navigating to: " + viewId);
+            window.showToast("Navigated to " + viewId);
+        };
+
+        // Initialize App
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('auth-container').classList.remove('hidden');
+            }, 1000);
+        };
+
+        // Self-Healing System (Global error interceptors)
+        window.onerror = (m, s, l) => { 
+            console.error(m); 
+            return false; 
+        };
+    </script>
+</body>
+</html>
